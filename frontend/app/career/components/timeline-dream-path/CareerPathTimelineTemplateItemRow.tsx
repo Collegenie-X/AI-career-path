@@ -15,6 +15,7 @@ import {
   normalizeTimelineItemMonths,
 } from '../../utils/careerPathTimelineItemDerivations';
 import { CareerPathExecutionRefChip, type CareerItemExecutionRef } from '../CareerPathExecutionRefChip';
+import { HighlightText } from '../HighlightText';
 
 type TemplateItemLike = {
   readonly id?: string;
@@ -136,7 +137,7 @@ export function CareerPathTimelineTemplateItemRow({
             <CareerPathTimelineItemDetailTree
               typeAccent={tone}
               organizer={organizerTrim || null}
-              description={descTrim ? item.description ?? null : null}
+              description={descTrim ? <HighlightText text={item.description} color={accentColor} /> : null}
               linkHref={linkHref}
               linkLabel={linkLabel}
             />
@@ -170,7 +171,7 @@ export function CareerPathTimelineTemplateItemRow({
             >
               <span>🎁</span>
               <span>
-                <span className="font-bold">산출물:</span> {item.deliverable}
+                <span className="font-bold">산출물:</span> <HighlightText text={item.deliverable} color="#FBBF24" />
               </span>
             </div>
           ) : null}

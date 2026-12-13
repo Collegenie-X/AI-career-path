@@ -2,6 +2,7 @@
 
 import { Target, Gauge, Bot } from 'lucide-react';
 import type { CareerPathTemplate } from '@/data/path-templates';
+import { HighlightText } from './HighlightText';
 
 /** 2032 창직·AI 시대 확장 필드 (템플릿 JSON) */
 type AiEraFields = {
@@ -80,16 +81,16 @@ export function CareerPathAiEraSection({ template }: Props) {
               </span>
             )}
           </div>
-          <p className="text-[13px] text-gray-200 leading-relaxed font-semibold">{northStar.goal}</p>
+          <p className="text-[13px] text-gray-200 leading-relaxed font-semibold"><HighlightText text={northStar.goal} color={accent} /></p>
           <div
             className="mt-2 text-[12px] flex items-start gap-1.5 px-2 py-1.5 rounded-lg"
             style={{ backgroundColor: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.25)', color: '#fde68a' }}
           >
             <span>📏</span>
-            <span><span className="font-bold">달성 판정:</span> {northStar.proof}</span>
+            <span><span className="font-bold">달성 판정:</span> <HighlightText text={northStar.proof} color="#FBBF24" /></span>
           </div>
           {northStar.ventureNote && (
-            <p className="mt-2 text-[12px] text-gray-400 leading-relaxed">🚀 {northStar.ventureNote}</p>
+            <p className="mt-2 text-[12px] text-gray-400 leading-relaxed">🚀 <HighlightText text={northStar.ventureNote} color={accent} /></p>
           )}
         </div>
       )}
@@ -120,7 +121,7 @@ export function CareerPathAiEraSection({ template }: Props) {
                       <span className="text-[11px] text-gray-400 w-14 flex-shrink-0">{lv.stage}</span>
                       <div className="flex-1 min-w-0">
                         <ScoreBar score={lv.score} color={accent} />
-                        <div className="text-[11px] text-gray-400 mt-0.5 leading-snug">{lv.evidence}</div>
+                        <div className="text-[11px] text-gray-400 mt-0.5 leading-snug"><HighlightText text={lv.evidence} color={accent} /></div>
                       </div>
                       <span className="text-[11px] font-bold w-8 text-right flex-shrink-0" style={{ color: accent }}>
                         {lv.score}
@@ -167,7 +168,7 @@ export function CareerPathAiEraSection({ template }: Props) {
                     </span>
                   ))}
                 </div>
-                <div className="text-[11px] text-gray-400 leading-snug">{a.use}</div>
+                <div className="text-[11px] text-gray-400 leading-snug"><HighlightText text={a.use} color="#60A5FA" /></div>
               </div>
             ))}
           </div>

@@ -621,3 +621,6 @@ $RECYCLE.BIN/
 
 # End of https://www.toptal.com/developers/gitignore/api/windows,macos,visualstudiocode,nextjs,django,python,react,reactnativescripts/highschool-jasago/out.json
 scripts/highschool-jasago/__pycache__/
+
+# 커리어 탐색(/jobs/explore)용 모바일 웹 빌드의 정적 에셋은 배포에 필요하다 (frontend/scripts/sync-career-explore.mjs)
+!frontend/public/career-explore/assets/node_modules/

@@ -1,6 +1,8 @@
 import type { CareerPlan } from '../components/CareerPathBuilder';
 import careerPathTemplates from '@/data/path-templates';
 import { buildStructuredCareerItem } from '@/data/path-templates/career-item-structure';
+import { careerPathTermOf, isCareerPathTermId } from '../config/careerPathTerms.config';
+import { stripHighlightMarks } from './highlightMarks';
 
 type Template = typeof careerPathTemplates[0];
 
@@ -12,13 +14,13 @@ export function buildPlanFromTemplate(
   const mapItem = (item: any, prefix: string, iIdx: number) => buildStructuredCareerItem({
     id: item.id ?? `${prefix}-${iIdx}-${Date.now()}`,
     type: item.type ?? 'activity',
-    title: item.title ?? '',
+    title: stripHighlightMarks(item.title ?? ''),
     months: Array.isArray(item.months) ? item.months : (typeof item.month === 'number' ? [item.month] : [3]),
     difficulty: item.difficulty ?? 2,
     cost: item.cost ?? '무료',
     organizer: item.organizer ?? '',
     url: item.url,
-    description: item.description,
+    description: stripHighlightMarks(item.description),
     links: item.links,
     categoryTags: item.categoryTags,
     activitySubtype: item.activitySubtype,
@@ -37,8 +39,18 @@ export function buildPlanFromTemplate(
     createdAt: new Date().toISOString(),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     years: (template.years as any[]).map((y: any, yIdx: number) => {
-      const goals = y.goals ?? [];
       const rawItems = y.items ?? [];
+      // 학기·방학 칸(term)이 있는 해는 목표 앞에 "☀️ 여름방학 ·"을 붙여 내 패스에서도 칸이 보이게 한다.
+      const goals: string[] = (y.goals ?? []).map((goal: string, goalIdx: number) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const termId = rawItems.find((it: any) => it?.goalIndex === goalIdx && isCareerPathTermId(it?.term))?.term;
+        const plain = stripHighlightMarks(goal);
+        if (!termId) return plain;
+        const term = careerPathTermOf(termId);
+        return `${term.emoji} ${term.label} · ${plain}`;
+      });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const hasGoalIndex = rawItems.some((it: any) => typeof it?.goalIndex === 'number');
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       let goalGroups: { id: string; goal: string; items: any[] }[];
@@ -54,7 +66,17 @@ export function buildPlanFromTemplate(
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const items = rawItems.map((item: any, iIdx: number) => mapItem(item, `tpl-${y.gradeId}`, iIdx));
         const firstGoal = goals.length > 0 ? goals[0] : '활동 목록';
-        goalGroups = items.length > 0
+        goalGroups = items.length > 0 && hasGoalIndex && goals.length > 0
+          // item.goalIndex가 있으면 목표마다 나눠 담는다 (탐색 상세 트리와 같은 묶음)
+          ? goals.map((g: string, idx: number) => ({
+              id: `goal-${y.gradeId}-${idx}`,
+              goal: g,
+              items: items.filter((_: unknown, iIdx: number) => {
+                const gi = rawItems[iIdx]?.goalIndex;
+                return (typeof gi === 'number' && gi >= 0 && gi < goals.length ? gi : 0) === idx;
+              }),
+            }))
+          : items.length > 0
           ? [
               { id: `goal-${y.gradeId}-0`, goal: firstGoal, items },
               ...goals.slice(1).map((g: string, idx: number) => ({

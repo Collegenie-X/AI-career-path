@@ -334,3 +334,34 @@ export const EXPLORE_PAGE_LAYOUT_CLASS = {
     'relative border-b border-white/10 bg-white/[0.03] px-3 py-3 md:px-5 md:py-3.5',
   starGridPanelBody: 'relative p-3 md:p-4 lg:p-5',
 } as const;
+
+// ─── 커리어 탐색 = 모바일 앱 웹 빌드 ─────────────────────────────────
+/**
+ * /jobs/explore 는 모바일 앱(teenpath/mobile) 「찾기」 화면의 웹 빌드를 띄운다.
+ * basePath 는 scripts/sync-career-explore.mjs 의 BASE_URL, next.config.mjs 의 rewrites 와 같아야 한다.
+ */
+export const CAREER_EXPLORE_APP = {
+  basePath: '/career-explore',
+  /** 앱 안 시작 화면 (모바일 찾기 탭) */
+  startPath: '/find',
+  /** 모바일 theme colors.bg — 앱이 뜨기 전·후 배경이 끊기지 않게 맞춘다 */
+  background: '#141420',
+  /** 앱이 경로를 알려 오지 않을 때 로딩 화면을 걷는 시간(ms) */
+  readyFallbackMs: 4000,
+  /** 이 폭 이상이면 왼쪽 목록 + 오른쪽 상세 2컬럼 */
+  splitMediaQuery: '(min-width: 1024px)',
+  /** 왼쪽(전체 줄기: 찾기) 칸 폭. 오른쪽(부분 줄기: 유형·별자리 상세)보다 좁게 고정 폭 */
+  listWidthClass: 'w-[420px] xl:w-[440px]',
+  /** 학교 하나의 상세 팝업 폭 */
+  popupWidthPx: 780,
+  /** 앱(src/data/embed.ts)이 iframe 이름으로 칸 역할을 알아낸다 */
+  listFrameName: 'career-explore-list',
+  detailFrameName: 'career-explore-detail',
+  popupFrameName: 'career-explore-popup',
+  /** 팝업으로 여는 앱 경로 (학교 하나의 상세) */
+  popupPathPrefix: '/school/',
+  /** 처음 오는 사람에게 오른쪽에 먼저 여는 항목 (고입 › 마이스터고) */
+  defaultDetailPath: '/hs/meister',
+  /** 사용자가 고른 항목을 기억하는 localStorage 키 */
+  selectionStorageKey: 'aicareerpath.careerExplore.selected',
+} as const;

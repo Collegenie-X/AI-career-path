@@ -15,7 +15,6 @@ import { CareerPathDetailPanelComment, type DetailPanelComment } from './CareerP
 import { AdmissionTypeStrategiesSection, SuccessStoriesSection, RecommendedActivitiesSection } from './CareerPathDetailPanelSections';
 import { UseTemplateDialog } from './UseTemplateDialog';
 import { CareerPathDetailExpandHeaderButton } from './expandable-detail';
-import { toggleCollapseSetKey } from '../utils/careerPathTimelineCollapseSet';
 import { AiGeneratedNoticeBanner } from './AiGeneratedNotice';
 
 type Template = CareerPathTemplate;
@@ -60,8 +59,6 @@ export function CareerPathDetailPanel({ template, onClose, onUseTemplate, onExpa
   const [showContentMenu, setShowContentMenu] = useState(false);
   const [shareLinkCopied, setShareLinkCopied] = useState(false);
   const [showUseTemplateDialog, setShowUseTemplateDialog] = useState(false);
-  const [collapsedGoalKeys, setCollapsedGoalKeys] = useState<Set<string>>(new Set());
-  const [collapsedGradeKeys, setCollapsedGradeKeys] = useState<Set<string>>(new Set());
   const [comments, setComments] = useState<Comment[]>([
     {
       id: 'c1', userId: 'u1', userName: '김진로', userEmoji: '👨‍🎓',
@@ -78,8 +75,6 @@ export function CareerPathDetailPanel({ template, onClose, onUseTemplate, onExpa
   useEffect(() => {
     setLiked(false);
     setLocalLikes(template.likes);
-    setCollapsedGoalKeys(new Set());
-    setCollapsedGradeKeys(new Set());
     const saved = loadTemplateBookmarks();
     setBookmarked(saved.includes(template.id));
   }, [template.id, template.likes]);
@@ -95,14 +90,6 @@ export function CareerPathDetailPanel({ template, onClose, onUseTemplate, onExpa
     } catch {
       window.prompt('아래 링크를 복사하세요', shareUrl);
     }
-  };
-
-  const toggleGoalExpand = (key: string) => {
-    setCollapsedGoalKeys((prev) => toggleCollapseSetKey(prev, key));
-  };
-
-  const toggleGradeExpand = (gradeId: string) => {
-    setCollapsedGradeKeys((prev) => toggleCollapseSetKey(prev, gradeId));
   };
 
   const addComment = () => {
@@ -317,13 +304,7 @@ export function CareerPathDetailPanel({ template, onClose, onUseTemplate, onExpa
           <RecommendedActivitiesSection template={template} />
           <SuccessStoriesSection template={template} />
 
-          <CareerPathDetailPanelTimeline
-            template={template}
-            collapsedGoalKeys={collapsedGoalKeys}
-            onToggleGoalExpand={toggleGoalExpand}
-            collapsedGradeKeys={collapsedGradeKeys}
-            onToggleGradeExpand={toggleGradeExpand}
-          />
+          <CareerPathDetailPanelTimeline key={template.id} template={template} />
 
           {/* Tags */}
           <div className="flex gap-1.5 flex-wrap">

@@ -19,7 +19,10 @@ TAGS = {'project', 'award', 'paper', 'intern', 'volunteer', 'camp', 'reading', '
 SUBS = {'project', 'intern', 'volunteer', 'camp', 'research', 'general'}
 FEED = {f'tpl-{f}-0{i}' for f in FORMS for i in range(1, 6)}
 ITEM_KEYS = {'type', 'title', 'months', 'difficulty', 'cost', 'organizer', 'description', 'deliverable',
-             'categoryTags', 'activitySubtype', 'goalIndex', 'priority', 'links', 'executionRef'}
+             'categoryTags', 'activitySubtype', 'goalIndex', 'priority', 'links', 'executionRef', 'term'}
+# 방학 기준 패스(2026-12): item.term = 1학기·여름방학·2학기·겨울방학 칸. goals 4개가 이 순서와 1:1로 맞물린다.
+TERMS = ['s1', 'v1', 's2', 'v2']
+TERM_MONTHS = {'s1': {3, 4, 5, 6, 7}, 'v1': {7, 8}, 's2': {8, 9, 10, 11, 12}, 'v2': {12, 1, 2}}
 
 
 def check(tid):
@@ -61,6 +64,24 @@ def check(tid):
         used = set()
         dcount = 0
         musts = 0
+        termed = [it for it in items if 'term' in it]
+        if termed:
+            if len(termed) != len(items):
+                errs.append(f'{tag}: 일부 item에만 term 있음 (한 해 전체에 넣을 것)')
+            if len(goals) != 4:
+                errs.append(f'{tag}: term 패스는 goals 4개(1학기·여름방학·2학기·겨울방학) 필요')
+            for k in ('why', 'output'):
+                if not y.get(k):
+                    warns.append(f'{tag}: term 패스 year.{k} 없음')
+            for ii, it in enumerate(termed):
+                tm = it.get('term')
+                if tm not in TERMS:
+                    errs.append(f'{tag} item[{ii}]: term {tm}')
+                    continue
+                if it.get('goalIndex') != TERMS.index(tm):
+                    errs.append(f'{tag} item[{ii}]: term {tm} ↔ goalIndex {it.get("goalIndex")} 불일치')
+                if not set(it.get('months') or []) <= TERM_MONTHS[tm]:
+                    errs.append(f'{tag} item[{ii}]: months {it.get("months")}가 {tm} 칸 밖')
         for ii, it in enumerate(items):
             itag = f'{tag} item[{ii}] {it.get("title", "")[:24]}'
             extra = set(it) - ITEM_KEYS

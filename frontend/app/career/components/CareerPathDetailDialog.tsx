@@ -2,20 +2,19 @@
 
 import { useState, useEffect, useRef } from 'react';
 import {
-  X, Heart, Users, Calendar, Bookmark, BookmarkCheck,
-  ExternalLink, Target, Sparkles, ThumbsUp, Edit2, Trash2,
-  Flag, MessageCircle, MoreVertical, Link as LinkIcon,
-  ChevronDown, ChevronUp,
+  X, Heart, Users, Bookmark, BookmarkCheck,
+  ExternalLink, ThumbsUp, Edit2, Trash2,
+  Flag, MessageCircle, MoreVertical,
 } from 'lucide-react';
-import { ITEM_TYPES, GRADE_YEARS, LABELS } from '../config';
+import { LABELS } from '../config';
 import type { CareerPathTemplate } from '@/data/path-templates';
 import { ReportModal, type ReportTarget } from './ReportModal';
 import { DetailRichInfoSection } from './DetailRichInfoSection';
 import { CareerPathAiEraSection } from './CareerPathAiEraSection';
-import { CareerPathExecutionRefChip } from './CareerPathExecutionRefChip';
 import { RecommendedActivitiesSection } from './CareerPathDetailPanelSections';
 import { CareerPathExpandBottomSheetDialog } from './expandable-detail';
 import { AiGeneratedNoticeBanner } from './AiGeneratedNotice';
+import { CareerPathDetailPanelTimeline } from './CareerPathDetailPanelTimeline';
 
 type Template = CareerPathTemplate;
 
@@ -205,20 +204,10 @@ export function CareerPathDetailDialog({ template, onClose, onUseTemplate }: Pro
   const [showContentMenu, setShowContentMenu] = useState(false);
   const [showUseTemplateDialog, setShowUseTemplateDialog] = useState(false);
   const [copiedPlanTitle, setCopiedPlanTitle] = useState(template.title);
-  const [collapsedGoalKeys, setCollapsedGoalKeys] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     setCopiedPlanTitle(template.title);
   }, [template.title]);
-
-  const toggleGoalExpand = (key: string) => {
-    setCollapsedGoalKeys(prev => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  };
 
   useEffect(() => {
     const saved = loadTemplateBookmarks();
@@ -247,14 +236,6 @@ export function CareerPathDetailDialog({ template, onClose, onUseTemplate }: Pro
       liked: false,
     },
   ]);
-
-  const gradeOrder = GRADE_YEARS.reduce(
-    (acc, g, i) => { acc[g.id] = i; return acc; },
-    {} as Record<string, number>
-  );
-  const sortedYears = [...template.years].sort(
-    (a, b) => (gradeOrder[a.gradeId] ?? 0) - (gradeOrder[b.gradeId] ?? 0)
-  );
 
   /* handlers */
   const addComment = () => {
@@ -536,321 +517,8 @@ export function CareerPathDetailDialog({ template, onClose, onUseTemplate }: Pro
             {/* 봉사·캠프·수상·전시 추천 활동 */}
             <RecommendedActivitiesSection template={template} />
 
-            {/* Timeline */}
-            <div className="relative">
-              <div
-                className="absolute top-0 bottom-0 w-0.5"
-                style={{ left: 19, backgroundColor: `${template.starColor}25` }}
-              />
-              <div className="space-y-0">
-                {sortedYears.map((year) => {
-                  const grade = GRADE_YEARS.find(g => g.id === year.gradeId);
-                  const stepMatch = /^step(\d+)$/.exec(year.gradeId ?? '');
-                  const stepIcons = ['🌱', '💪', '🎯', '🚀', '⭐', '🏆', '💎', '🌟'];
-                  const isStepBadge = !grade && !!stepMatch;
-                  const stepIcon = stepMatch
-                    ? (stepIcons[(parseInt(stepMatch[1], 10) - 1) % stepIcons.length] ?? stepMatch[1])
-                    : null;
-                  const shortLabel = grade?.label ?? year.gradeLabel;
-                  const badgeFontSize = shortLabel.length <= 2 ? 13 : 11;
-                  return (
-                    <div key={year.gradeId} className="relative pl-12 pb-6">
-                      {/* Grade circle */}
-                      <div
-                        className="absolute top-0 flex items-center justify-center rounded-full font-black z-10 leading-none"
-                        style={{
-                          left: 0, width: 38, height: 38,
-                          backgroundColor: template.starColor,
-                          color: '#fff',
-                          boxShadow: `0 0 0 3px #0d0d24, 0 0 10px ${template.starColor}55`,
-                        }}
-                        aria-label={year.gradeLabel}
-                      >
-                        {isStepBadge ? (
-                          <span style={{ fontSize: 20 }}>{stepIcon}</span>
-                        ) : (
-                          <span style={{ fontSize: badgeFontSize }}>{shortLabel}</span>
-                        )}
-                      </div>
-
-                      {(() => {
-                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                        const yearAny = year as any;
-                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                        const allGroups: { goal: string; items: any[] }[] = [];
-                        if (Array.isArray(yearAny.goalGroups) && yearAny.goalGroups.length > 0) {
-                          allGroups.push(...yearAny.goalGroups);
-                        }
-                        if (Array.isArray(yearAny.semesterPlans)) {
-                          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                          yearAny.semesterPlans.forEach((sp: any) => {
-                            if (Array.isArray(sp.goalGroups)) {
-                              allGroups.push(...sp.goalGroups);
-                            }
-                          });
-                        }
-                        // 템플릿 형식(goals + items) 지원: goalGroups가 없을 때 — 모든 목표 표시, 첫 목표에 items 연결
-                        if (allGroups.length === 0) {
-                          const goals = Array.isArray(yearAny.goals) && yearAny.goals.length > 0
-                            ? yearAny.goals
-                            : ['활동 목록'];
-                          const items = Array.isArray(yearAny.items) ? yearAny.items : [];
-                          const hasGoalIndex = items.some(
-                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                            (it: any) => typeof it?.goalIndex === 'number',
-                          );
-                          goals.forEach((goal: string, idx: number) => {
-                            allGroups.push({
-                              goal,
-                              items: hasGoalIndex
-                                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                                ? items.filter((it: any) => (typeof it?.goalIndex === 'number' ? it.goalIndex : 0) === idx)
-                                : idx === 0
-                                  ? items
-                                  : [],
-                            });
-                          });
-                        }
-                        const totalItems = allGroups.reduce((acc, g) => acc + (g.items?.length ?? 0), 0);
-
-                        return (
-                          <div className="space-y-3 pt-1" key={year.gradeId}>
-                            {/* Year header */}
-                            <div className="flex items-center justify-between">
-                              <div className="text-sm font-bold text-white">{year.gradeLabel}</div>
-                            </div>
-
-                            {allGroups
-                              .filter((group) => (group.items ?? []).length > 0)
-                              .map((group, gi) => {
-                              const goalKey = `${year.gradeId}-${gi}`;
-                              const isExpanded = !collapsedGoalKeys.has(goalKey);
-                              return (
-                              <div key={gi} className="rounded-xl overflow-hidden"
-                                style={{ border: `1px solid ${template.starColor}20` }}>
-
-                                {/* ── 목표 섹션 헤더 (아코디언) ── */}
-                                <button
-                                  type="button"
-                                  className="w-full flex items-center gap-2 px-3 py-2 text-left"
-                                  style={{ backgroundColor: `${template.starColor}18` }}
-                                  onClick={() => toggleGoalExpand(goalKey)}
-                                >
-                                  <div
-                                    className="flex items-center justify-center rounded-md flex-shrink-0"
-                                    style={{
-                                      width: 20, height: 20,
-                                      backgroundColor: `${template.starColor}30`,
-                                    }}
-                                  >
-                                    <Target style={{ width: 11, height: 11, color: template.starColor }} />
-                                  </div>
-                                  <div className="flex-1 min-w-0">
-                                    <div
-                                      className="text-[12px] font-bold uppercase tracking-wider mb-0.5"
-                                      style={{ color: template.starColor }}
-                                    >
-                                      목표
-                                    </div>
-                                    <div className="text-xs font-semibold text-white leading-snug">{group.goal}</div>
-                                  </div>
-                                  {isExpanded ? <ChevronUp style={{ width: 14, height: 14, color: '#6B7280' }} /> : <ChevronDown style={{ width: 14, height: 14, color: '#6B7280' }} />}
-                                </button>
-
-                                {/* ── 활동·수상·자격증 섹션 ── */}
-                                {isExpanded && (group.items ?? []).length > 0 && (
-                                  <div className="px-2 py-2 space-y-1.5"
-                                    style={{ backgroundColor: `${template.starColor}06` }}>
-                                    {/* 섹션 라벨 */}
-                                    <div className="flex items-center gap-1 px-1 mb-1">
-                                      <Sparkles style={{ width: 10, height: 10, color: '#6b7280' }} />
-                                      <span className="text-[12px] font-bold text-gray-500 uppercase tracking-wider">
-                                        활동 · 수상 · 자격증
-                                      </span>
-                                    </div>
-
-                                    {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                                    {(group.items ?? []).map((item: any, itemIndex) => {
-                                      const typeConf = ITEM_TYPES.find(t => t.value === item.type);
-                                      const months: number[] = Array.isArray(item.months)
-                                        ? item.months
-                                        : typeof item.month === 'number' ? [item.month] : [];
-                                      const monthLabel = months.length === 0
-                                        ? '월 미정'
-                                        : months.length === 1
-                                          ? `${months[0]}월`
-                                          : `${months[0]}~${months[months.length - 1]}월`;
-
-                                      return (
-                                        <div
-                                          key={item.id ?? `${goalKey}-${itemIndex}`}
-                                          className="flex items-start gap-2.5 p-2.5 rounded-lg"
-                                          style={{
-                                            backgroundColor: `${typeConf?.color ?? template.starColor}0d`,
-                                            border: `1px solid ${typeConf?.color ?? template.starColor}22`,
-                                          }}
-                                        >
-                                          <div
-                                            className="rounded-lg flex items-center justify-center text-sm flex-shrink-0"
-                                            style={{
-                                              width: 32, height: 32,
-                                              backgroundColor: `${typeConf?.color ?? template.starColor}18`,
-                                              border: `1px solid ${typeConf?.color ?? template.starColor}28`,
-                                            }}
-                                          >
-                                            {typeConf?.emoji ?? '📌'}
-                                          </div>
-                                          <div className="flex-1 min-w-0">
-                                            <div className="flex items-start gap-1.5 flex-wrap">
-                                              {item.priority === 'must' && (
-                                                <span
-                                                  className="text-[10.5px] font-black px-1.5 py-0.5 rounded-md flex-shrink-0"
-                                                  style={{
-                                                    background: 'linear-gradient(135deg, #ef4444, #dc2626)',
-                                                    color: '#fff',
-                                                    boxShadow: '0 0 8px rgba(239,68,68,0.45)',
-                                                  }}
-                                                  title="합격 결정타 — 이 시기 반드시 챙겨야 하는 항목"
-                                                >
-                                                  🔥 핵심
-                                                </span>
-                                              )}
-                                              {item.priority === 'boost' && (
-                                                <span
-                                                  className="text-[10.5px] font-bold px-1.5 py-0.5 rounded-md flex-shrink-0"
-                                                  style={{
-                                                    backgroundColor: 'rgba(167,139,250,0.18)',
-                                                    border: '1px solid rgba(167,139,250,0.55)',
-                                                    color: '#c4b5fd',
-                                                  }}
-                                                  title="가산점 — 있으면 강력한 차별화 요소"
-                                                >
-                                                  ⚡ 가산점
-                                                </span>
-                                              )}
-                                              {item.projectTrack && (
-                                                <span
-                                                  className="text-[10.5px] font-bold px-1.5 py-0.5 rounded-md flex-shrink-0"
-                                                  style={{
-                                                    backgroundColor: 'rgba(34,197,94,0.16)',
-                                                    border: '1px solid rgba(34,197,94,0.5)',
-                                                    color: '#86efac',
-                                                  }}
-                                                  title="AI 도구를 직접 활용하는 프로젝트 트랙"
-                                                >
-                                                  🤖 AI 프로젝트
-                                                </span>
-                                              )}
-                                              <div className="text-xs font-semibold text-white leading-snug">{item.title}</div>
-                                            </div>
-                                            <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                                              <span
-                                                className="text-[12px] font-bold px-1.5 py-0.5 rounded-full"
-                                                style={{
-                                                  backgroundColor: `${typeConf?.color ?? template.starColor}22`,
-                                                  color: typeConf?.color ?? template.starColor,
-                                                }}
-                                              >
-                                                {typeConf?.label}
-                                              </span>
-                                              <span className="text-[12px] text-gray-500 flex items-center gap-0.5">
-                                                <Calendar style={{ width: 9, height: 9 }} />
-                                                {monthLabel}
-                                              </span>
-                                              {item.cost && (
-                                                <span className="text-[12px] text-gray-600">{item.cost}</span>
-                                              )}
-                                              {item.difficulty > 0 && (
-                                                <span className="text-[12px] text-gray-600">
-                                                  {'★'.repeat(item.difficulty)}{'☆'.repeat(5 - item.difficulty)}
-                                                </span>
-                                              )}
-                                            </div>
-                                            {item.organizer && (
-                                              <div className="text-[12px] text-gray-600 mt-0.5">🏢 {item.organizer}</div>
-                                            )}
-                                            {(item.url || item.links?.[0]?.url) && (
-                                              <a
-                                                href={item.url ?? item.links?.[0]?.url}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="flex items-center gap-1 mt-1 text-[12px] text-blue-400 hover:underline"
-                                              >
-                                                <LinkIcon style={{ width: 9, height: 9 }} />
-                                                {item.links?.[0]?.title ?? item.url ?? item.links?.[0]?.url}
-                                              </a>
-                                            )}
-                                            {item.description && (
-                                              <div className="text-[12px] text-gray-500 mt-1 leading-relaxed">{item.description}</div>
-                                            )}
-                                            {Array.isArray(item.aiTools) && item.aiTools.length > 0 && (
-                                              <div className="flex flex-wrap items-center gap-1 mt-1.5">
-                                                <span className="text-[10px] text-gray-500">🛠️</span>
-                                                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                                                {item.aiTools.map((tool: string, ti: number) => (
-                                                  <span
-                                                    key={`${tool}-${ti}`}
-                                                    className="text-[10px] px-1.5 py-0.5 rounded-md font-medium"
-                                                    style={{
-                                                      backgroundColor: 'rgba(96,165,250,0.14)',
-                                                      border: '1px solid rgba(96,165,250,0.35)',
-                                                      color: '#bfdbfe',
-                                                    }}
-                                                  >
-                                                    {tool}
-                                                  </span>
-                                                ))}
-                                              </div>
-                                            )}
-                                            {item.deliverable && (
-                                              <div
-                                                className="mt-1.5 text-[11px] flex items-start gap-1 px-1.5 py-1 rounded-md"
-                                                style={{
-                                                  backgroundColor: 'rgba(251,191,36,0.08)',
-                                                  border: '1px solid rgba(251,191,36,0.25)',
-                                                  color: '#fde68a',
-                                                }}
-                                              >
-                                                <span>🎁</span>
-                                                <span><span className="font-bold">산출물:</span> {item.deliverable}</span>
-                                              </div>
-                                            )}
-                                            {item.executionRef && (
-                                              <CareerPathExecutionRefChip executionRef={item.executionRef} />
-                                            )}
-                                            {/* Sub-items preview */}
-                                            {Array.isArray(item.subItems) && item.subItems.length > 0 && (
-                                              <div className="mt-1.5 pl-1 border-l-2 space-y-0.5"
-                                                style={{ borderColor: `${typeConf?.color ?? template.starColor}40` }}>
-                                                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                                                {item.subItems.slice(0, 3).map((sub: any) => (
-                                                  <div key={sub.id} className="flex items-center gap-1 text-[12px] text-gray-500">
-                                                    <span className="w-1 h-1 rounded-full bg-gray-600 flex-shrink-0" />
-                                                    {sub.title}
-                                                  </div>
-                                                ))}
-                                                {item.subItems.length > 3 && (
-                                                  <div className="text-[12px] text-gray-600">+{item.subItems.length - 3}개 더</div>
-                                                )}
-                                              </div>
-                                            )}
-                                          </div>
-                                        </div>
-                                      );
-                                    })}
-                                  </div>
-                                )}
-                              </div>
-                            );
-                            })}
-                          </div>
-                        );
-                      })()}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            {/* Timeline — 연차 → 학기·방학 칸 → 할 일 트리 (탐색 상세 패널과 같은 컴포넌트) */}
+            <CareerPathDetailPanelTimeline key={template.id} template={template} />
 
             {/* Tags */}
             <div className="flex gap-1.5 flex-wrap">

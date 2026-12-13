@@ -92,7 +92,8 @@ export function CareerPathTimelineItemMetaRow({
 type CareerPathTimelineItemDetailTreeProps = {
   readonly typeAccent: string;
   readonly organizer?: string | null;
-  readonly description?: string | null;
+  /** 글 또는 형광펜 등을 입힌 노드 */
+  readonly description?: ReactNode;
   readonly linkHref?: string;
   readonly linkLabel: string;
   readonly children?: ReactNode;
