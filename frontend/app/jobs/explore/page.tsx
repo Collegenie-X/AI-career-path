@@ -161,6 +161,8 @@ function useWideLayout() {
 }
 
 const FRAME_CLASS = 'block h-full w-full border-0';
+/** 상세 칸은 머리줄(73px) 아래에 화면 높이로 고정하고, 내용은 칸 안에서만 스크롤한다. */
+const DETAIL_COLUMN_CLASS = 'sticky top-[65px] md:top-[73px] h-[calc(100dvh-65px)] md:h-[calc(100dvh-73px)] min-w-0 flex-1 self-start';
 /**
  * 화면 높이 = 뷰포트 - 헤더(65/73px) - 위아래 여백(PAGE_PADDING_CLASS).
  * 여백을 바꾸면 두 값을 함께 맞춘다 (모바일 16px·16px, md 이상 32px·32px).
@@ -207,7 +209,6 @@ function SplitExplore() {
   const [listReady, setListReady] = useState(false);
   /** 앱이 알려 준 칸별 내용 높이(px). 이만큼 iframe을 늘려 페이지가 스크롤된다. */
   const [listHeight, setListHeight] = useState<number | null>(null);
-  const [detailHeight, setDetailHeight] = useState<number | null>(null);
   const splitRef = useRef<HTMLDivElement>(null);
   const [detailReady, setDetailReady] = useState(false);
   const detailPathRef = useRef<string | null>(initial.detailPath);
@@ -324,7 +325,6 @@ function SplitExplore() {
           const height = typeof data.height === 'number' && Number.isFinite(data.height) ? Math.max(0, Math.round(data.height)) : null;
           if (height === null) return;
           if (fromList) setListHeight(height);
-          else if (fromDetail) setDetailHeight(height);
           return;
         }
         case 'career-explore:title':
@@ -369,7 +369,7 @@ function SplitExplore() {
   return (
     <div
       ref={splitRef}
-      className={`flex w-full overflow-hidden rounded-2xl border border-white/10 ${SPLIT_MIN_HEIGHT_CLASS}`}
+      className={`flex w-full overflow-clip rounded-2xl border border-white/10 ${SPLIT_MIN_HEIGHT_CLASS}`}
       style={{ backgroundColor: CAREER_EXPLORE_APP.background }}
     >
       <aside
@@ -387,15 +387,14 @@ function SplitExplore() {
         />
         {listReady ? null : <CareerExploreListSkeleton />}
       </aside>
-      <section aria-label="커리어 탐색 상세" className="relative min-w-0 flex-1">
+      <section aria-label="커리어 탐색 상세" className={DETAIL_COLUMN_CLASS}>
         {detailSrc ? (
           <iframe
             ref={detailRef}
             name={CAREER_EXPLORE_APP.detailFrameName}
             src={detailSrc}
             title="커리어 탐색 상세"
-            className={`${FRAME_CLASS} ${SPLIT_MIN_HEIGHT_CLASS}`}
-            style={detailHeight ? { height: detailHeight } : undefined}
+            className={FRAME_CLASS}
             allow="clipboard-write; fullscreen"
           />
         ) : null}
